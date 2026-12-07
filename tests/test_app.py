@@ -41,3 +41,29 @@ def test_full_activity_is_rejected():
         assert response.json()["detail"] == "Activity is full"
     finally:
         activity["participants"] = original_participants
+
+
+def test_participant_can_be_removed():
+    email = "michael@mergington.edu"
+    participants = activities["Chess Club"]["participants"][:]
+
+    try:
+        response = client.delete(
+            "/activities/Chess%20Club/participants",
+            params={"email": email},
+        )
+
+        assert response.status_code == 200
+        assert email not in activities["Chess Club"]["participants"]
+    finally:
+        activities["Chess Club"]["participants"] = participants
+
+
+def test_removing_unknown_participant_returns_not_found():
+    response = client.delete(
+        "/activities/Chess%20Club/participants",
+        params={"email": "unknown@mergington.edu"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Participant not found"
