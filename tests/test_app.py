@@ -25,6 +25,33 @@ def test_duplicate_signup_is_rejected():
     assert response.json()["detail"] == "Student is already signed up"
 
 
+def test_student_can_sign_up():
+    email = "newstudent@mergington.edu"
+
+    try:
+        response = client.post(
+            "/activities/Chess%20Club/signup",
+            params={"email": email},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["message"] == f"Signed up {email} for Chess Club"
+        assert email in activities["Chess Club"]["participants"]
+    finally:
+        if email in activities["Chess Club"]["participants"]:
+            activities["Chess Club"]["participants"].remove(email)
+
+
+def test_signup_for_unknown_activity_returns_not_found():
+    response = client.post(
+        "/activities/Unknown%20Club/signup",
+        params={"email": "newstudent@mergington.edu"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Activity not found"
+
+
 def test_full_activity_is_rejected():
     activity = activities["Chess Club"]
     original_participants = activity["participants"][:]
@@ -67,3 +94,13 @@ def test_removing_unknown_participant_returns_not_found():
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Participant not found"
+
+
+def test_removing_from_unknown_activity_returns_not_found():
+    response = client.delete(
+        "/activities/Unknown%20Club/participants",
+        params={"email": "student@mergington.edu"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Activity not found"
